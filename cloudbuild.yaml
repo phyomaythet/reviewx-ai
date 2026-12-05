@@ -1,0 +1,65 @@
+# =============================================================================
+# ReviewX AI — Google Cloud Build Pipeline (Build -> Push -> Cloud Run Deploy)
+# Usage:
+#   gcloud builds submit . --config=cloudbuild.yaml \
+#     --substitutions=_REGION=us-central1,_SERVICE_NAME=reviewx-ai
+# =============================================================================
+
+substitutions:
+  _REGION: us-central1
+  _SERVICE_NAME: reviewx-ai
+  _AR_REPO: reviewx-ai
+  _IMAGE_TAG: latest
+  _GEMINI_MODEL: gemini-2.5-flash
+  _GEMINI_TTS_MODEL: gemini-2.5-flash-preview-tts
+  _REVIEWX_MOCK_MODE: auto
+
+steps:
+  # 1. Build unified multi-stage production image
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - Dockerfile.cloudrun
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:latest
+      - .
+
+  # 2. Push container image to Artifact Registry
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}
+
+  # 3. Deploy to Google Cloud Run with SSE-friendly timeout and session affinity
+  - id: deploy-cloudrun
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE_NAME}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}
+      - --region=${_REGION}
+      - --port=8080
+      - --allow-unauthenticated
+      - --timeout=300
+      - --memory=1Gi
+      - --cpu=1
+      - --min-instances=0
+      - --max-instances=5
+      - --session-affinity
+      - --set-env-vars=GEMINI_MODEL=${_GEMINI_MODEL},GEMINI_TTS_MODEL=${_GEMINI_TTS_MODEL},REVIEWX_MOCK_MODE=${_REVIEWX_MOCK_MODE}
+      - --quiet
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:latest
+
+options:
+  logging: CLOUD_LOGGING_ONLY

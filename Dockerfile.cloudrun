@@ -1,0 +1,44 @@
+# =============================================================================
+# ReviewX AI — Unified Production Dockerfile for Google Cloud Run
+# Serves both the FastAPI REST/SSE backend and the built React/Vite SPA on $PORT.
+# =============================================================================
+
+# --- Stage 1: Build Vite + React Frontend ---
+FROM node:20-alpine AS frontend-builder
+
+WORKDIR /app/frontend
+
+COPY frontend/package*.json ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+COPY frontend/ ./
+RUN npm run build
+
+
+# --- Stage 2: FastAPI Runtime serving API + Static SPA ---
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    STATIC_DIR=/app/static \
+    PORT=8080
+
+WORKDIR /app
+
+COPY backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY backend/app ./app
+COPY --from=frontend-builder /app/frontend/dist /app/static
+
+RUN addgroup --system appgroup \
+    && adduser --system --ingroup appgroup --home /home/appuser appuser \
+    && chown -R appuser:appgroup /app
+
+USER appuser
+
+EXPOSE 8080
+
+# Single worker preserves in-memory session state per Cloud Run instance and keeps SSE streams stable.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1"]

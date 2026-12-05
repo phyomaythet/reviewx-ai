@@ -1,0 +1,39 @@
+# Version control & local metadata
+.git
+.gitignore
+.DS_Store
+**/.DS_Store
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Node / Frontend artifacts
+node_modules
+**/node_modules
+dist
+**/dist
+
+# Python / Backend caches & virtualenvs
+__pycache__
+**/__pycache__
+.venv
+**/.venv
+*.pyc
+**/*.pyc
+*.pyo
+**/*.pyo
+.pytest_cache
+**/.pytest_cache
+
+# Documentation, specs, and local orchestration files not needed in container image
+spec/
+deploy/
+.agents/
+README.md
+docker-compose.yml
+Makefile
+cloudbuild.yaml
+skills-lock.json
+*.log
