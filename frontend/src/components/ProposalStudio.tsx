@@ -124,16 +124,36 @@ export const ProposalStudio: React.FC<ProposalStudioProps> = ({
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const preferredMimes = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus',
+      ];
+      const detectedMime =
+        typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function'
+          ? preferredMimes.find((m) => MediaRecorder.isTypeSupported(m)) || ''
+          : '';
+      const recorder = detectedMime ? new MediaRecorder(stream, { mimeType: detectedMime }) : new MediaRecorder(stream);
       audioChunksRef.current = [];
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
       };
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
-        void processAudioBlob(blob, 'voice-revision.webm');
+        const actualMime = recorder.mimeType || detectedMime || 'audio/webm';
+        const lowerMime = actualMime.toLowerCase();
+        const ext = lowerMime.includes('mp4')
+          ? 'mp4'
+          : lowerMime.includes('ogg')
+            ? 'ogg'
+            : 'webm';
+        const blob = new Blob(audioChunksRef.current, { type: actualMime });
+        if (blob.size <= 0) {
+          onError('No audio was captured. Please try recording again or upload an audio clip.');
+          return;
+        }
+        void processAudioBlob(blob, `voice-revision.${ext}`);
       };
 
       mediaRecorderRef.current = recorder;

@@ -2315,13 +2315,14 @@ Debates: {json.dumps([d.model_dump() for d in debates])}
         mode: str,
     ) -> Optional[tuple[bytes, str]]:
         """Synthesize 24kHz audio via Gemini Live API (client.aio.live.connect) for *-live* models."""
-        voice_name = "Kore" if mode == "summary" else "Fenrir"
+        voice_name = "Aoede" if mode == "summary" else "Zephyr"
         system_prompt = (
             "You are the ReviewX AI Research Review narrator. "
-            "Read the user's provided research review briefing aloud clearly and concisely. "
-            "Do not add extra commentary, greetings, or markdown."
+            "Read the user's provided research review briefing aloud in a soft, warm, calm, unhurried, "
+            "and pleasant professional executive briefing tone. Keep pacing gentle and composed without "
+            "harshness, rush, or overly dramatic delivery. Do not add extra commentary, greetings, or markdown."
         )
-        user_prompt = f"Read this briefing aloud verbatim:\n\n{script_text}"
+        user_prompt = f"Read this briefing aloud verbatim in a soft, calm, pleasant professional tone:\n\n{script_text}"
 
         def _build_live_config() -> Any:
             try:
@@ -2455,7 +2456,7 @@ Debates: {json.dumps([d.model_dump() for d in debates])}
                 models_to_try.append(m)
 
         def _build_tts_config() -> Any:
-            voice_name = "Kore" if mode == "summary" else "Fenrir"
+            voice_name = "Aoede" if mode == "summary" else "Zephyr"
             try:
                 from google.genai import types  # type: ignore
 
@@ -2482,7 +2483,11 @@ Debates: {json.dumps([d.model_dump() for d in debates])}
         def _call_tts_for_model(model_name: str) -> Optional[tuple[bytes, str]]:
             response = client.models.generate_content(
                 model=model_name,
-                contents=f"Read the following research review briefing clearly in a natural, crisp tone:\n\n{script_text}",
+                contents=(
+                    "Speak the following research review briefing in a soft, warm, calm, unhurried, "
+                    "pleasant professional executive briefing tone without harsh or rushed delivery:\n\n"
+                    f"{script_text}"
+                ),
                 config=_build_tts_config(),
             )
             candidates = getattr(response, "candidates", None) or []

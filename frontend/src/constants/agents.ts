@@ -33,7 +33,7 @@ export const AGENT_META: Record<AgentNodeId, AgentMeta> = {
     textClass: 'text-indigo-400',
     glowShadow: '0 0 28px rgba(99, 102, 241, 0.38)',
     speechPitch: 1.0,
-    speechRate: 1.02,
+    speechRate: 0.96,
   },
   agent_sci: {
     id: 'agent_sci',
@@ -49,8 +49,8 @@ export const AGENT_META: Record<AgentNodeId, AgentMeta> = {
     badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
     textClass: 'text-cyan-400',
     glowShadow: '0 0 28px rgba(6, 182, 212, 0.38)',
-    speechPitch: 0.96,
-    speechRate: 1.0,
+    speechPitch: 0.98,
+    speechRate: 0.96,
   },
   agent_evi: {
     id: 'agent_evi',
@@ -66,8 +66,8 @@ export const AGENT_META: Record<AgentNodeId, AgentMeta> = {
     badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
     textClass: 'text-emerald-400',
     glowShadow: '0 0 28px rgba(16, 185, 129, 0.38)',
-    speechPitch: 1.08,
-    speechRate: 1.04,
+    speechPitch: 1.02,
+    speechRate: 0.97,
   },
   agent_risk: {
     id: 'agent_risk',
@@ -83,8 +83,8 @@ export const AGENT_META: Record<AgentNodeId, AgentMeta> = {
     badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
     textClass: 'text-rose-400',
     glowShadow: '0 0 28px rgba(244, 63, 94, 0.42)',
-    speechPitch: 0.86,
-    speechRate: 1.05,
+    speechPitch: 0.95,
+    speechRate: 0.95,
   },
   agent_inn: {
     id: 'agent_inn',
@@ -100,8 +100,8 @@ export const AGENT_META: Record<AgentNodeId, AgentMeta> = {
     badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
     textClass: 'text-amber-400',
     glowShadow: '0 0 28px rgba(245, 158, 11, 0.38)',
-    speechPitch: 1.14,
-    speechRate: 1.06,
+    speechPitch: 1.04,
+    speechRate: 0.99,
   },
   debate_arena: {
     id: 'debate_arena',
@@ -116,8 +116,8 @@ export const AGENT_META: Record<AgentNodeId, AgentMeta> = {
     badgeClass: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
     textClass: 'text-orange-400',
     glowShadow: '0 0 32px rgba(251, 146, 60, 0.44)',
-    speechPitch: 1.0,
-    speechRate: 1.02,
+    speechPitch: 0.99,
+    speechRate: 0.96,
   },
   agent_chair: {
     id: 'agent_chair',
@@ -132,8 +132,8 @@ export const AGENT_META: Record<AgentNodeId, AgentMeta> = {
     badgeClass: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
     textClass: 'text-violet-400',
     glowShadow: '0 0 30px rgba(139, 92, 246, 0.45)',
-    speechPitch: 0.92,
-    speechRate: 0.98,
+    speechPitch: 0.97,
+    speechRate: 0.94,
   },
 };
 

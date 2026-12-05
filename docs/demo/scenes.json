@@ -1,0 +1,179 @@
+[
+  {
+    "id": "scene_1_intro",
+    "title": "ReviewX AI — Don't Just Generate Ideas. Challenge Them.",
+    "badge": "0:00 – 0:22 · INTRO & HOOK",
+    "visual_type": "hero",
+    "developer_credit": "Developed by Phyo May Thet",
+    "narration_segments": [
+      {
+        "speaker": "narrator",
+        "text": "ReviewX AI — don't just generate ideas. Challenge them. Built with Gemini 4 Neon for JustBuildLah with Gemini 4 for Everyone, ReviewX AI is an adversarial multi-agent research quality assurance platform. Six specialized AI reviewers interrogate your methodology, debate claims live, and verify whether revisions truly raise rigor."
+      }
+    ],
+    "key_points": [
+      "Adversarial Multi-Agent Research QA & Critical Thinking Platform",
+      "6 Expressive AI Reviewers + Real-Time 3-Round Debate Engine",
+      "Quantitative Before-and-After Revision Rigor Deltas",
+      "Built with Gemini 4 Neon for JustBuildLah with Gemini 4 for Everyone!"
+    ],
+    "highlights": [
+      "Built with Gemini 4 Neon",
+      "JustBuildLah with Gemini 4 for Everyone!",
+      "Live SSE + React Flow",
+      "Interactive Agent Studio"
+    ]
+  },
+  {
+    "id": "scene_2_problem",
+    "title": "The Problem: Writing Faster vs. Thinking More Critically",
+    "badge": "0:22 – 0:55 · PROBLEM STATEMENT",
+    "visual_type": "problem",
+    "narration_segments": [
+      {
+        "speaker": "narrator",
+        "text": "Modern AI tools help researchers write faster, not think more critically. Polished proposals routinely conceal fatal weaknesses: small-N underpowered cohorts, temporal data leakage, missing baselines, and omitted safety envelopes. Teams discover those flaws only after months of wasted compute or peer-review rejections. Researchers don't need another yes-man co-author — they need a relentless, evidence-grounded review board before execution begins."
+      }
+    ],
+    "key_points": [
+      "Conventional AI polishes prose while masking methodological flaws",
+      "Small-N cohorts & temporal data leakage invalidate headline metrics",
+      "Missing SOTA baselines & deferred safety envelopes cause costly rejections",
+      "Researchers need adversarial, evidence-grounded challenge pre-execution"
+    ],
+    "highlights": [
+      "Small N=38 Cohort",
+      "ERA5 t+6h Leakage",
+      "Missing SOTA Baselines",
+      "Deferred Safety Envelopes"
+    ]
+  },
+  {
+    "id": "scene_3_gemini4_arch",
+    "title": "How ReviewX AI Works — Powered Across the Gemini 4 Family",
+    "badge": "0:55 – 1:42 · GEMINI 4 ARCHITECTURE",
+    "visual_type": "gemini4_arch",
+    "narration_segments": [
+      {
+        "speaker": "narrator",
+        "text": "Here is how ReviewX AI orchestrates the Gemini 4 and 3.8 family live over Server-Sent Events. First, fast ingestion parses PDF, Word, and Markdown drafts via Gemini 3.8 Flash and Gemini 4 Neon to extract structured claims, methodology, and assumptions."
+      },
+      {
+        "speaker": "narrator",
+        "text": "Second, four specialist reviewers run in parallel: Dr. Sci audits statistical rigor, Scout Evi verifies evidence via Google Search Grounding, Red Risk hunts safety failure modes, and Spark Inn evaluates novelty — powered by Gemini 4 Neon and Gemini 3.8 Flash."
+      },
+      {
+        "speaker": "narrator",
+        "text": "Third, when reviewers conflict, Gemini 4 Neon runs a three-round debate — Challenge, Counter, Verify — while Gemini 4 Carbon powers Review Chair Aura to lock consensus and P0 edits. Finally, Gemini 4 Live and Gemini 3.8 Flash Preview TTS enable voice dictation and audio briefings."
+      }
+    ],
+    "key_points": [
+      "Ingestion & Extraction (.pdf/.docx/.md → claims, methodology, assumptions) via gemini-3.8-flash / gemini-4-neon",
+      "4 Parallel Specialists (Dr. Sci, Scout Evi + Search Grounding, Red Risk, Spark Inn) via gemini-4-neon / gemini-3.8-flash",
+      "3-Round Adversarial Debate & Chair Aura Consensus + P0/P1/P2 Edits via gemini-4-neon / gemini-4-carbon",
+      "Optional Interactive Audio Briefings & Voice Dictation via gemini-4-live / gemini-3.8-flash-preview-tts"
+    ],
+    "highlights": [
+      "gemini-3.8-flash",
+      "gemini-4-neon",
+      "gemini-4-carbon",
+      "Google Search Grounding",
+      "gemini-4-live",
+      "gemini-3.8-flash-preview-tts"
+    ]
+  },
+  {
+    "id": "scene_4_live_demo",
+    "title": "Live Agent Studio Walkthrough — Zero-Contrail Aviation AI",
+    "badge": "1:42 – 2:25 · LIVE MULTI-AGENT DEMO",
+    "visual_type": "agent_studio_demo",
+    "live_demo_url": "https://reviewx-ai-bkjcv5lbfa-uc.a.run.app/",
+    "narration_segments": [
+      {
+        "speaker": "narrator",
+        "text": "Watch ReviewX AI review a frontier proposal: Zero-Contrail Commercial Aviation 4D Trajectory AI. Inside the Interactive Agent Studio, six expressive agents inspect it live."
+      },
+      {
+        "speaker": "agent_sci",
+        "text": "Only thirty-eight summer flights in one corridor, and ERA5 leaks future humidity six hours ahead."
+      },
+      {
+        "speaker": "agent_risk",
+        "text": "Worse, ICAO Doc 4444 separation and EASA AI Level 2A safety envelopes are completely deferred."
+      },
+      {
+        "speaker": "agent_inn",
+        "text": "Counterpoint: switching to causal fifty-one-member ECMWF ensemble forecasts preserves our physics-informed trajectory breakthrough."
+      },
+      {
+        "speaker": "agent_evi",
+        "text": "Verified via Search Grounding: without CoCiP baselines, the forty-one percent contrail claim cannot stand."
+      },
+      {
+        "speaker": "agent_chair",
+        "text": "Consensus locked. Applying P0 revisions lifts readiness from fifty-three to eighty-nine out of one hundred — plus thirty-six points — ready to export as Word, PDF, or Markdown."
+      }
+    ],
+    "key_points": [
+      "6 Expressive Agents collaborate live around the Aviation 4D Trajectory proposal",
+      "3-Round Adversarial Debate: CHALLENGE → COUNTER → VERIFY with Search Grounding",
+      "Applying Chair Aura P0 edits lifts Readiness Score: 53/100 → 89/100 (+36 pts)",
+      "One-click approved final export to .DOCX, .PDF, and .MD with Chair Appendix"
+    ],
+    "highlights": [
+      "ERA5 t+6h Leakage Caught",
+      "ECMWF ENS + CoCiP Verified",
+      "53/100 → 89/100 (+36 DELTA)",
+      "Export .DOCX / .PDF / .MD"
+    ]
+  },
+  {
+    "id": "scene_5_use_cases",
+    "title": "Real-World Impact & Live Google Cloud Run Deployment",
+    "badge": "2:25 – 2:50 · USE CASES & CLOUD RUN",
+    "visual_type": "use_cases",
+    "live_demo_url": "https://reviewx-ai-bkjcv5lbfa-uc.a.run.app/",
+    "narration_segments": [
+      {
+        "speaker": "narrator",
+        "text": "ReviewX AI delivers immediate real-world value. Academic and PhD labs stress-test papers and grants pre-submission. Frontier R and D teams across aviation, embodied robotics, and energy materials catch data leakage and DO-178C, EASA Level 2A, or ISO 15066 gaps early. Grant committees audit version-over-version rigor deltas. And it is live right now on Google Cloud Run, or runs locally in seconds with make start."
+      }
+    ],
+    "key_points": [
+      "Academic & PhD Labs: Pre-submission manuscript and grant stress-testing",
+      "Frontier R&D: Aviation, Embodied Robotics & Materials certification gap checks (DO-178C, EASA 2A, ISO 15066)",
+      "Grant & R&D Investment Reviewers: Auditable version-over-version rigor deltas",
+      "Live on Google Cloud Run: https://reviewx-ai-bkjcv5lbfa-uc.a.run.app/ (+ make start locally)"
+    ],
+    "highlights": [
+      "Academic & Grants",
+      "DO-178C · EASA 2A · ISO 15066",
+      "Version Rigor Deltas",
+      "reviewx-ai-bkjcv5lbfa-uc.a.run.app"
+    ]
+  },
+  {
+    "id": "scene_6_closing",
+    "title": "ReviewX AI — Don't Just Generate Ideas. Challenge Them.",
+    "badge": "2:50 – 3:05 · TRY LIVE DEMO",
+    "visual_type": "closing",
+    "live_demo_url": "https://reviewx-ai-bkjcv5lbfa-uc.a.run.app/",
+    "narration_segments": [
+      {
+        "speaker": "narrator",
+        "text": "Rigorous science deserves rigorous challenge. ReviewX AI is live right now on Google Cloud Run — try the live demo at the URL on screen, or run locally with make start. ReviewX AI — don't just generate ideas. Challenge them. Built with Gemini 4 Neon for JustBuildLah with Gemini 4 for Everyone."
+      }
+    ],
+    "key_points": [
+      "Try the live Google Cloud Run demo now: https://reviewx-ai-bkjcv5lbfa-uc.a.run.app/",
+      "Run locally in seconds: make start (Zero-Key Simulation or Live Gemini 4)",
+      "Don't just generate ideas. Challenge them."
+    ],
+    "highlights": [
+      "https://reviewx-ai-bkjcv5lbfa-uc.a.run.app/",
+      "make start",
+      "Built with Gemini 4 Neon",
+      "JustBuildLah with Gemini 4 for Everyone!"
+    ]
+  }
+]

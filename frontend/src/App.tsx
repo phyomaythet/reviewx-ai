@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Network, Sparkles, X } from 'lucide-react';
@@ -9,6 +9,7 @@ import { InspectorPanel } from './components/InspectorPanel';
 import { ProposalStudio } from './components/ProposalStudio';
 import { TopNav } from './components/TopNav';
 import { useReviewSession } from './hooks/useReviewSession';
+import type { AgentNodeId } from './types/review';
 
 type CenterViewMode = 'studio' | 'graph';
 
@@ -16,6 +17,15 @@ export const App: React.FC = () => {
   const [studioCollapsed, setStudioCollapsed] = useState(false);
   const [viewMode, setViewMode] = useState<CenterViewMode>('studio');
   const review = useReviewSession();
+  const { setSpeakingAgentId, setSpeakingText } = review;
+
+  const handleSpeakingAgentChange = useCallback(
+    (id: AgentNodeId | null, caption?: string | null) => {
+      setSpeakingAgentId(id);
+      setSpeakingText(caption ?? null);
+    },
+    [setSpeakingAgentId, setSpeakingText]
+  );
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#070B14] text-slate-100 overflow-hidden">
@@ -186,6 +196,7 @@ export const App: React.FC = () => {
       <AnimatePresence>
         {review.audioEnabled && (
           <motion.div
+            className="shrink-0"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -195,10 +206,7 @@ export const App: React.FC = () => {
               sessionId={review.activeSessionId}
               hasVerdict={Boolean(review.verdict)}
               hasDebates={review.debates.length > 0}
-              onSpeakingAgentChange={(id, caption) => {
-                review.setSpeakingAgentId(id);
-                review.setSpeakingText(caption ?? null);
-              }}
+              onSpeakingAgentChange={handleSpeakingAgentChange}
               onError={review.setError}
             />
           </motion.div>

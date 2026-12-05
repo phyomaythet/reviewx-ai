@@ -26,6 +26,22 @@ interface AudioControlBarProps {
 const SILENT_WAV_DATA_URI =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
+// Soft, comfortable default playback volumes for a pleasant professional briefing tone
+const DEFAULT_AUDIO_VOLUME = 0.78;
+const DEFAULT_SPEECH_VOLUME = 0.82;
+
+const PREFERRED_SOFT_VOICES = [
+  'ava',
+  'samantha',
+  'serena',
+  'karen',
+  'moira',
+  'allison',
+  'google us english',
+  'microsoft aria',
+  'microsoft jenny',
+];
+
 function splitLongText(text: string, maxChars = 220): string[] {
   const cleaned = text.replace(/\s+/g, ' ').trim();
   if (!cleaned) return [];
@@ -43,7 +59,6 @@ function splitLongText(text: string, maxChars = 220): string[] {
     } else {
       if (current) chunks.push(current);
       if (s.length > maxChars) {
-        // Hard-split exceptionally long clauses at word boundaries
         const words = s.split(' ');
         let buf = '';
         for (const w of words) {
@@ -66,13 +81,33 @@ function splitLongText(text: string, maxChars = 220): string[] {
 
 function pickEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
-  // Prefer local English voices so Chrome/Safari don't hang waiting for remote network voices
-  const localEnUS = voices.find((v) => v.localService && /^en[-_]US/i.test(v.lang));
+  const englishVoices = voices.filter((v) => /^en/i.test(v.lang));
+  const pool = englishVoices.length > 0 ? englishVoices : voices;
+
+  const isEnhanced = (name: string) => /(enhanced|premium|natural)/i.test(name);
+
+  // 1. Prefer named warm/soft professional voices, prioritizing Enhanced/Premium/Natural variants first
+  for (const preferred of PREFERRED_SOFT_VOICES) {
+    const enhancedMatch = pool.find(
+      (v) => v.name.toLowerCase().includes(preferred) && isEnhanced(v.name)
+    );
+    if (enhancedMatch) return enhancedMatch;
+  }
+  for (const preferred of PREFERRED_SOFT_VOICES) {
+    const namedMatch = pool.find((v) => v.name.toLowerCase().includes(preferred));
+    if (namedMatch) return namedMatch;
+  }
+
+  // 2. Any English voice marked Enhanced / Premium / Natural
+  const anyNatural = pool.find((v) => isEnhanced(v.name));
+  if (anyNatural) return anyNatural;
+
+  // 3. Fall back cleanly to local en-US -> local en -> any en -> first voice
+  const localEnUS = pool.find((v) => v.localService && /^en[-_]US/i.test(v.lang));
   if (localEnUS) return localEnUS;
-  const localEn = voices.find((v) => v.localService && /^en/i.test(v.lang));
+  const localEn = pool.find((v) => v.localService && /^en/i.test(v.lang));
   if (localEn) return localEn;
-  const anyEn = voices.find((v) => /^en/i.test(v.lang));
-  return anyEn || voices[0] || null;
+  return pool[0] || voices[0] || null;
 }
 
 export const AudioControlBar: React.FC<AudioControlBarProps> = ({
@@ -92,6 +127,12 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
   const [segments, setSegments] = useState<AudioSegment[]>([]);
   const [currentIdx, setCurrentIdx] = useState<number>(0);
 
+  // Store callback props in refs so playback callbacks & lifecycle effects NEVER depend on prop identity
+  const onSpeakingAgentChangeRef = useRef(onSpeakingAgentChange);
+  onSpeakingAgentChangeRef.current = onSpeakingAgentChange;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+
   // Persistent <audio> element preserves browser autoplay permission across async fetch
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
@@ -102,12 +143,16 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const cancelledRef = useRef<boolean>(false);
   const mutedRef = useRef<boolean>(false);
+  // Monotonic token invalidates stale unlock promises, fetch responses, and <audio> events
+  const playbackTokenRef = useRef<number>(0);
+  const fetchIdRef = useRef<number>(0);
+  const prevSessionIdRef = useRef<string | null>(sessionId);
 
   useEffect(() => {
     mutedRef.current = isMuted;
     if (audioElRef.current) {
       audioElRef.current.muted = isMuted;
-      audioElRef.current.volume = isMuted ? 0 : 1.0;
+      audioElRef.current.volume = isMuted ? 0 : DEFAULT_AUDIO_VOLUME;
     }
   }, [isMuted]);
 
@@ -147,6 +192,7 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
 
   const stopPlayback = useCallback(
     (preserveNote = false) => {
+      playbackTokenRef.current += 1;
       cancelledRef.current = true;
       clearTimers();
 
@@ -177,31 +223,40 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
       if (!preserveNote) {
         setStatusNote(null);
       }
-      onSpeakingAgentChange(null, null);
+      onSpeakingAgentChangeRef.current(null, null);
     },
-    [clearTimers, onSpeakingAgentChange, revokeAudioUrl]
+    [clearTimers, revokeAudioUrl]
   );
 
+  const stopPlaybackRef = useRef(stopPlayback);
+  stopPlaybackRef.current = stopPlayback;
+
+  // Strictly run cleanup once on unmount (empty dependency array prevents self-stopping on re-renders)
   useEffect(() => {
     return () => {
-      stopPlayback();
+      stopPlaybackRef.current();
     };
-  }, [stopPlayback]);
+  }, []);
 
-  // Reset when session changes
+  // Reset playback ONLY when sessionId actually changes (never on callback prop identity changes)
   useEffect(() => {
-    stopPlayback();
-    setSegments([]);
-    setSourceType(null);
-  }, [sessionId, stopPlayback]);
+    if (prevSessionIdRef.current !== sessionId) {
+      prevSessionIdRef.current = sessionId;
+      stopPlaybackRef.current();
+      setSegments([]);
+      setSourceType(null);
+    }
+  }, [sessionId]);
 
   const speakSegmentsWithBrowser = useCallback(
     (segs: AudioSegment[], note?: string | null) => {
       if (!segs.length) {
-        stopPlayback();
+        stopPlaybackRef.current();
         return;
       }
 
+      const speechToken = ++playbackTokenRef.current;
+      cancelledRef.current = false;
       clearTimers();
       utterancesRef.current = [];
       const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -210,7 +265,6 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
       setIsPaused(false);
       if (note) setStatusNote(note);
 
-      // Expand segments into safe chunks while tracking original segment index for captions & avatar highlight
       const queue: Array<{ segIdx: number; seg: AudioSegment; chunk: string }> = [];
       segs.forEach((seg, segIdx) => {
         const chunks = splitLongText(seg.text, 220);
@@ -220,42 +274,47 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
       });
 
       if (!queue.length) {
-        stopPlayback();
+        stopPlaybackRef.current();
         return;
       }
 
       const startSpeakingQueue = () => {
-        if (cancelledRef.current) return;
+        if (cancelledRef.current || playbackTokenRef.current !== speechToken) return;
 
-        // Refresh voice list right before speaking
         if (hasSpeech && voicesRef.current.length === 0) {
           voicesRef.current = window.speechSynthesis.getVoices();
         }
         const preferredVoice = hasSpeech ? pickEnglishVoice(voicesRef.current) : null;
 
-        // Keep-alive interval prevents macOS Chrome from pausing long speech queues
         if (hasSpeech) {
           speechKeepAliveRef.current = window.setInterval(() => {
-            if (!cancelledRef.current && window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+            if (
+              !cancelledRef.current &&
+              playbackTokenRef.current === speechToken &&
+              window.speechSynthesis.speaking &&
+              !window.speechSynthesis.paused
+            ) {
               window.speechSynthesis.resume();
             }
           }, 5000);
         }
 
         const speakItem = (qIdx: number) => {
-          if (cancelledRef.current || qIdx >= queue.length) {
-            clearTimers();
-            utterancesRef.current = [];
-            setIsPlaying(false);
-            setIsPaused(false);
-            onSpeakingAgentChange(null, null);
+          if (cancelledRef.current || playbackTokenRef.current !== speechToken || qIdx >= queue.length) {
+            if (playbackTokenRef.current === speechToken) {
+              clearTimers();
+              utterancesRef.current = [];
+              setIsPlaying(false);
+              setIsPaused(false);
+              onSpeakingAgentChangeRef.current(null, null);
+            }
             return;
           }
 
           const item = queue[qIdx];
           setCurrentIdx(item.segIdx);
           const nodeId = normalizeAgentId(item.seg.speaker_id) || 'agent_chair';
-          onSpeakingAgentChange(nodeId, item.seg.text);
+          onSpeakingAgentChangeRef.current(nodeId, item.seg.text);
 
           if (hasSpeech) {
             const utterance = new SpeechSynthesisUtterance(item.chunk);
@@ -264,17 +323,18 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
             utterance.lang = preferredVoice?.lang || 'en-US';
             utterance.pitch = meta.speechPitch;
             utterance.rate = meta.speechRate;
-            utterance.volume = mutedRef.current ? 0 : 1.0;
+            utterance.volume = mutedRef.current ? 0 : DEFAULT_SPEECH_VOLUME;
 
             let advanced = false;
             const advance = () => {
-              if (advanced || cancelledRef.current) return;
+              if (advanced || cancelledRef.current || playbackTokenRef.current !== speechToken) return;
               advanced = true;
               speakItem(qIdx + 1);
             };
 
             utterance.onend = advance;
             utterance.onerror = (ev) => {
+              if (cancelledRef.current || playbackTokenRef.current !== speechToken) return;
               if (ev.error === 'interrupted' || ev.error === 'canceled') return;
               setStatusNote(`Browser voice error (${ev.error || 'unknown'}) — advancing caption`);
               advance();
@@ -290,7 +350,9 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
           } else {
             const durationMs = Math.max(2200, Math.min(6000, item.chunk.length * 48));
             const timer = window.setTimeout(() => {
-              if (!cancelledRef.current) speakItem(qIdx + 1);
+              if (!cancelledRef.current && playbackTokenRef.current === speechToken) {
+                speakItem(qIdx + 1);
+              }
             }, durationMs);
             segmentTimersRef.current.push(timer);
           }
@@ -299,7 +361,7 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
         speakItem(0);
       };
 
-      // CRITICAL macOS Chrome/Safari fix: NEVER call cancel() and speak() in the same synchronous tick!
+      // CRITICAL macOS Chrome/Safari fix: NEVER call cancel() and speak() in the same synchronous tick
       if (hasSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         window.speechSynthesis.cancel();
         const delayTimer = window.setTimeout(startSpeakingQueue, 80);
@@ -308,7 +370,7 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
         startSpeakingQueue();
       }
     },
-    [clearTimers, onSpeakingAgentChange, stopPlayback]
+    [clearTimers]
   );
 
   const playGeminiAudio = useCallback(
@@ -318,9 +380,13 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
       segs: AudioSegment[],
       engineSource: 'gemini_live' | 'gemini_tts' = 'gemini_tts'
     ) => {
+      // Bump playback token immediately so any pending silent-unlock promise becomes a no-op
+      const clipToken = ++playbackTokenRef.current;
+      cancelledRef.current = false;
+
       let fallbackTriggered = false;
       const triggerFallback = (reason: string) => {
-        if (fallbackTriggered || cancelledRef.current) return;
+        if (fallbackTriggered || cancelledRef.current || playbackTokenRef.current !== clipToken) return;
         fallbackTriggered = true;
         clearTimers();
         revokeAudioUrl();
@@ -328,7 +394,6 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
       };
 
       try {
-        // Strip any accidental whitespace/newlines before base64 decoding
         const cleaned = base64.replace(/\s+/g, '');
         const binary = atob(cleaned);
         const bytes = new Uint8Array(binary.length);
@@ -344,12 +409,18 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
         const audio = audioElRef.current || new Audio();
         audioElRef.current = audio;
 
+        // Clear any stale handlers from prior clips or silent unlock before swapping src
+        audio.onloadedmetadata = null;
+        audio.onended = null;
+        audio.onerror = null;
+
         setSourceType(engineSource);
         setIsPlaying(true);
         setIsPaused(false);
         setStatusNote(null);
 
         const scheduleCaptions = () => {
+          if (cancelledRef.current || playbackTokenRef.current !== clipToken) return;
           clearTimers();
           if (!segs.length) return;
           const totalChars = segs.reduce((acc, s) => acc + Math.max(1, s.text.length), 0);
@@ -359,9 +430,9 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
           segs.forEach((seg, idx) => {
             const delay = elapsed;
             const timer = window.setTimeout(() => {
-              if (cancelledRef.current) return;
+              if (cancelledRef.current || playbackTokenRef.current !== clipToken) return;
               setCurrentIdx(idx);
-              onSpeakingAgentChange(normalizeAgentId(seg.speaker_id) || 'agent_chair', seg.text);
+              onSpeakingAgentChangeRef.current(normalizeAgentId(seg.speaker_id) || 'agent_chair', seg.text);
             }, delay);
             segmentTimersRef.current.push(timer);
             elapsed += (Math.max(1, seg.text.length) / totalChars) * totalDurationMs;
@@ -370,54 +441,66 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
 
         audio.onloadedmetadata = scheduleCaptions;
         audio.onended = () => {
+          if (cancelledRef.current || playbackTokenRef.current !== clipToken) return;
           clearTimers();
           revokeAudioUrl();
           setIsPlaying(false);
           setIsPaused(false);
-          onSpeakingAgentChange(null, null);
+          onSpeakingAgentChangeRef.current(null, null);
         };
         audio.onerror = () => {
+          if (cancelledRef.current || playbackTokenRef.current !== clipToken) return;
           triggerFallback('Gemini audio failed to decode — switched to Browser Voice');
         };
 
         audio.src = objectUrl;
-        audio.muted = mutedRef.current;
-        audio.volume = mutedRef.current ? 0 : 1.0;
         audio.currentTime = 0;
         audio.load();
+        // Explicitly apply active volume/mute right before play()
+        audio.muted = mutedRef.current;
+        audio.volume = mutedRef.current ? 0 : DEFAULT_AUDIO_VOLUME;
 
         if (segs.length > 0) {
           setCurrentIdx(0);
-          onSpeakingAgentChange(normalizeAgentId(segs[0].speaker_id) || 'agent_chair', segs[0].text);
+          onSpeakingAgentChangeRef.current(normalizeAgentId(segs[0].speaker_id) || 'agent_chair', segs[0].text);
         }
 
         await audio.play();
       } catch (err) {
+        if (cancelledRef.current || playbackTokenRef.current !== clipToken) return;
         const msg = err instanceof Error ? err.message : 'Autoplay blocked';
         triggerFallback(`Switched to Browser Voice (${msg})`);
       }
     },
-    [clearTimers, onSpeakingAgentChange, revokeAudioUrl, speakSegmentsWithBrowser]
+    [clearTimers, revokeAudioUrl, speakSegmentsWithBrowser]
   );
 
   // Unlock persistent <audio> element synchronously inside click gesture BEFORE awaiting network fetch
-  const unlockAudioGesture = useCallback(() => {
+  const unlockAudioGesture = useCallback((unlockToken: number) => {
     const audio = audioElRef.current;
     if (!audio) return;
     try {
+      audio.onloadedmetadata = null;
+      audio.onended = null;
+      audio.onerror = null;
       audio.src = SILENT_WAV_DATA_URI;
       audio.muted = true;
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise
           .then(() => {
-            if (audio.src === SILENT_WAV_DATA_URI) {
-              audio.pause();
-              audio.currentTime = 0;
-              audio.muted = mutedRef.current;
+            // Strict token guard: if real playback or stopPlayback already started, do nothing!
+            if (playbackTokenRef.current !== unlockToken || audio.src !== SILENT_WAV_DATA_URI) {
+              return;
             }
+            audio.pause();
+            audio.currentTime = 0;
+            audio.muted = mutedRef.current;
           })
           .catch(() => {
+            if (playbackTokenRef.current !== unlockToken || audio.src !== SILENT_WAV_DATA_URI) {
+              return;
+            }
             audio.muted = mutedRef.current;
           });
       }
@@ -428,22 +511,24 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
 
   const handleTriggerBriefing = async (mode: 'summary' | 'debate') => {
     if (!sessionId) {
-      onError('Run a review panel first before generating an audio briefing.');
+      onErrorRef.current('Run a review panel first before generating an audio briefing.');
       return;
     }
 
     stopPlayback();
     cancelledRef.current = false;
+    const requestToken = ++playbackTokenRef.current;
+    const fetchId = ++fetchIdRef.current;
     setLoadingMode(mode);
     setActiveMode(mode);
     setStatusNote(null);
 
     // Synchronously unlock browser audio element within user click gesture BEFORE async fetch
-    unlockAudioGesture();
+    unlockAudioGesture(requestToken);
 
     try {
       const res = await fetchAudioBriefing(sessionId, mode);
-      if (cancelledRef.current) return;
+      if (cancelledRef.current || playbackTokenRef.current !== requestToken) return;
       const segs = res.segments || [];
       setSegments(segs);
       setCurrentIdx(0);
@@ -456,12 +541,15 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
         speakSegmentsWithBrowser(segs, note);
       }
     } catch (err) {
+      if (cancelledRef.current || playbackTokenRef.current !== requestToken) return;
       const msg = err instanceof Error ? err.message : 'Failed to generate audio briefing';
       setStatusNote(msg);
-      onError(msg);
+      onErrorRef.current(msg);
       setActiveMode(null);
     } finally {
-      setLoadingMode(null);
+      if (fetchIdRef.current === fetchId) {
+        setLoadingMode(null);
+      }
     }
   };
 
@@ -469,10 +557,12 @@ export const AudioControlBar: React.FC<AudioControlBarProps> = ({
     if (!isPlaying) return;
     if ((sourceType === 'gemini_live' || sourceType === 'gemini_tts') && audioElRef.current) {
       if (isPaused) {
+        audioElRef.current.muted = mutedRef.current;
+        audioElRef.current.volume = mutedRef.current ? 0 : DEFAULT_AUDIO_VOLUME;
         void audioElRef.current.play().catch((err) => {
           const msg = err instanceof Error ? err.message : 'Resume blocked';
           setStatusNote(msg);
-          onError(msg);
+          onErrorRef.current(msg);
         });
         setIsPaused(false);
       } else {
